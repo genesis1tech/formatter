@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grant & Application Formatter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-light: #e8e8ff;
+      --indigo-border: #c5c4ff;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #dc2626;
+      --red-bg: #fff0f0;
+      --red-border: #fecaca;
+      --surface: #fff;
+      --bg: #f0f0f5;
+      --border: #ddd;
+      --text: #1a1a1a;
+      --muted: #888;
+      --toolbar-bg: #fafafa;
+      --brain: #7c3aed;
+      --brain-light: #f3f0ff;
+      --brain-border: #ddd6fe;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 28px 16px 48px;
+    }
+
+    .container {
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: 0 2px 24px rgba(0,0,0,0.09);
+      padding: 28px 28px 24px;
+      width: 100%;
+      max-width: 780px;
+    }
+
+    /* ── Header ── */
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; gap: 12px; }
+    h1 { font-size: 1.35rem; font-weight: 700; color: #111; line-height: 1.2; }
+    .subtitle { font-size: 0.825rem; color: var(--muted); margin-top: 3px; }
+    .header-btns { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .icon-btn {
+      background: none; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 6px 10px; font-size: 0.85rem; font-weight: 500; cursor: pointer; color: #555;
+      transition: border-color 0.15s, background 0.15s; white-space: nowrap;
+    }
+    .icon-btn:hover { border-color: #aaa; background: #f5f5f5; }
+    .icon-btn.brain-btn {
+      border-color: var(--brain-border); color: var(--brain); background: var(--brain-light);
+    }
+    .icon-btn.brain-btn:hover { border-color: var(--brain); background: #ede9fe; }
+    .brain-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--brain); color: #fff; border-radius: 99px;
+      font-size: 0.65rem; font-weight: 700; padding: 1px 5px; margin-left: 3px;
+      min-width: 16px; vertical-align: middle;
+    }
+
+    /* ── Limit row ── */
+    .limit-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .limit-row label { font-size: 0.85rem; font-weight: 500; color: #555; white-space: nowrap; }
+    .toggle-group { display: flex; border: 1.5px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .toggle-group button {
+      padding: 5px 13px; font-size: 0.8rem; font-weight: 500;
+      border: none; background: #fff; color: #666; cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    .toggle-group button.active { background: var(--indigo); color: #fff; }
+    .limit-input-wrap { display: flex; align-items: center; gap: 6px; }
+    .limit-input-wrap input[type="number"] {
+      width: 88px; padding: 5px 10px; font-size: 0.85rem;
+      border: 1.5px solid var(--border); border-radius: 6px; outline: none; transition: border-color 0.15s;
+    }
+    .limit-input-wrap input[type="number"]:focus { border-color: var(--indigo); }
+    .limit-hint { font-size: 0.78rem; color: #aaa; }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex; gap: 3px; align-items: center; flex-wrap: wrap;
+      padding: 7px 10px; border: 1.5px solid var(--border); border-bottom: none;
+      border-radius: 8px 8px 0 0; background: var(--toolbar-bg);
+    }
+    .toolbar button {
+      padding: 5px 9px; font-size: 0.85rem; border: 1.5px solid transparent;
+      border-radius: 5px; background: none; color: #444; cursor: pointer;
+      font-family: inherit; transition: background 0.12s, border-color 0.12s; line-height: 1;
+    }
+    .toolbar button:hover { background: #ececec; }
+    .toolbar button.active { background: var(--indigo-light); border-color: var(--indigo-border); color: var(--indigo); }
+    .toolbar .sep { width: 1px; background: #ddd; margin: 3px 2px; align-self: stretch; }
+
+    /* ── Emoji picker ── */
+    .emoji-wrap { position: relative; }
+    .emoji-panel {
+      display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 200;
+      background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12); width: 300px; overflow: hidden;
+    }
+    .emoji-panel.open { display: block; }
+    .emoji-tabs { display: flex; border-bottom: 1.5px solid var(--border); background: var(--toolbar-bg); }
+    .emoji-tabs button {
+      flex: 1; padding: 6px 4px; font-size: 1rem; border: none; background: none;
+      cursor: pointer; border-bottom: 2px solid transparent; transition: border-color 0.15s;
+    }
+    .emoji-tabs button.active { border-bottom-color: var(--indigo); }
+    .emoji-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+      padding: 8px; max-height: 200px; overflow-y: auto;
+    }
+    .emoji-grid button {
+      font-size: 1.2rem; padding: 4px; border: none; border-radius: 5px;
+      background: none; cursor: pointer; line-height: 1; transition: background 0.1s;
+    }
+    .emoji-grid button:hover { background: var(--indigo-light); }
+
+    /* ── Editor ── */
+    #editor {
+      width: 100%; min-height: 720px; padding: 16px 18px; font-size: 1rem; line-height: 1.75;
+      border: 1.5px solid var(--border); border-radius: 0 0 8px 8px; outline: none;
+      overflow-y: auto; transition: border-color 0.15s; word-break: break-word;
+    }
+    #editor:empty:before { content: attr(data-placeholder); color: #bbb; pointer-events: none; }
+    #editor:focus { border-color: var(--indigo); }
+    #editor.streaming { border-color: var(--indigo); background: #fafafe; }
+
+    /* ── Progress ── */
+    .progress-wrap { margin-top: 12px; display: none; }
+    .progress-wrap.visible { display: block; }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+    .progress-header .over-label { color: var(--red); font-weight: 600; display: none; }
+    .progress-header .over-label.show { display: block; }
+    .progress-bar-bg { height: 6px; background: #eee; border-radius: 99px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 99px; transition: width 0.15s, background-color 0.3s; background: var(--green); }
+
+    /* ── Stats ── */
+    .stats { display: flex; gap: 12px; margin-top: 14px; }
+    .stat {
+      flex: 1; background: #f8f8ff; border: 1.5px solid var(--indigo-light);
+      border-radius: 8px; padding: 12px 16px; text-align: center; transition: border-color 0.3s, background 0.3s;
+    }
+    .stat.over { background: var(--red-bg); border-color: var(--red-border); }
+    .stat-value { font-size: 1.7rem; font-weight: 700; color: var(--indigo); line-height: 1; }
+    .stat.over .stat-value { color: var(--red); }
+    .stat-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+    /* ── Actions ── */
+    .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 8px 16px; font-size: 0.875rem; border-radius: 7px; border: 1.5px solid;
+      cursor: pointer; font-family: inherit; font-weight: 500; transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-sm { padding: 5px 12px; font-size: 0.8rem; }
+    .btn-ghost { background: none; border-color: var(--border); color: #666; }
+    .btn-ghost:hover { border-color: #aaa; color: #333; }
+    .btn-primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .btn-primary:hover { background: var(--indigo-dark); border-color: var(--indigo-dark); }
+    .btn-ai { background: linear-gradient(135deg, #7c3aed, var(--indigo)); border-color: transparent; color: #fff; }
+    .btn-ai:hover { opacity: 0.9; }
+    .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .copy-confirm { font-size: 0.8rem; color: var(--green); font-weight: 600; opacity: 0; transition: opacity 0.3s; }
+    .copy-confirm.show { opacity: 1; }
+
+    /* ── Modals shared ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 500; align-items: flex-start; justify-content: center;
+      padding: 24px 16px; overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: #fff; border-radius: 14px; box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+      padding: 28px; width: 100%; max-width: 480px; position: relative; margin: auto;
+    }
+    .modal.modal-wide { max-width: 880px; }
+    .modal.modal-brain { max-width: 560px; }
+
+    .modal h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+    .modal-subtitle { font-size: 0.8rem; color: var(--muted); margin-bottom: 18px; }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px; background: none; border: none;
+      font-size: 1.2rem; cursor: pointer; color: #aaa; line-height: 1;
+    }
+    .modal-close:hover { color: #555; }
+
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: #555; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field input, .field textarea, .field select {
+      width: 100%; padding: 9px 12px; font-size: 0.9rem; border: 1.5px solid var(--border);
+      border-radius: 7px; outline: none; font-family: inherit; transition: border-color 0.15s; color: var(--text); background: #fff;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--indigo); }
+    .field textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+    .field .hint { font-size: 0.78rem; color: #aaa; margin-top: 5px; }
+
+    .tone-group, .insert-group { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .tone-btn, .insert-btn {
+      padding: 5px 13px; font-size: 0.8rem; font-weight: 500;
+      border: 1.5px solid var(--border); border-radius: 99px;
+      background: #fff; color: #666; cursor: pointer; transition: all 0.15s;
+    }
+    .tone-btn.active, .insert-btn.active { border-color: var(--indigo); background: var(--indigo-light); color: var(--indigo); }
+
+    .modal-actions { display: flex; gap: 8px; margin-top: 20px; }
+
+    .ai-limit-notice {
+      font-size: 0.78rem; color: var(--muted); background: #f8f8ff;
+      border: 1px solid var(--indigo-light); border-radius: 6px; padding: 7px 11px; margin-bottom: 12px;
+    }
+
+    .error-msg {
+      font-size: 0.82rem; color: var(--red); background: var(--red-bg);
+      border: 1px solid var(--red-border); border-radius: 6px; padding: 8px 12px; margin-top: 12px;
+    }
+
+    /* ── Streaming indicator ── */
+    .streaming-indicator { display: none; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--indigo); font-weight: 500; margin-top: 8px; }
+    .streaming-indicator.show { display: flex; }
+    .streaming-dots span {
+      display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--indigo); animation: bounce 1.2s ease-in-out infinite;
+    }
+    .streaming-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .streaming-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+
+    /* ════════════════════════════════════════
+       REFERENCE SHARED STYLES (brain + session)
+    ════════════════════════════════════════ */
+    .ref-section { margin-top: 18px; border-top: 1.5px solid #eee; padding-top: 14px; }
+    .ref-section-brain { margin-top: 0; border-top: none; padding-top: 0; }
+
+    .ref-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+    .ref-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #555; }
+    .ref-count { font-size: 0.75rem; font-weight: 600; color: var(--indigo); margin-left: 4px; }
+    .ref-count.brain-count { color: var(--brain); }
+    .ref-add-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .ref-add-btn {
+      padding: 4px 11px; font-size: 0.78rem; font-weight: 500;
+      border: 1.5px solid var(--border); border-radius: 6px; background: #fff; color: #555;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s; white-space: nowrap;
+    }
+    .ref-add-btn:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-light); }
+
+    .ref-hint { font-size: 0.75rem; color: #aaa; margin-bottom: 10px; line-height: 1.4; }
+
+    /* Paste form */
+    .paste-form { background: #fafafa; border: 1.5px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .paste-form input {
+      width: 100%; padding: 7px 10px; font-size: 0.85rem;
+      border: 1.5px solid var(--border); border-radius: 6px; outline: none;
+      font-family: inherit; margin-bottom: 8px; transition: border-color 0.15s;
+    }
+    .paste-form input:focus { border-color: var(--indigo); }
+    .paste-form textarea {
+      width: 100%; padding: 8px 10px; font-size: 0.85rem; line-height: 1.5;
+      border: 1.5px solid var(--border); border-radius: 6px; outline: none;
+      font-family: inherit; resize: vertical; min-height: 90px; transition: border-color 0.15s;
+    }
+    .paste-form textarea:focus { border-color: var(--indigo); }
+    .paste-form-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+    /* Reference cards */
+    .ref-list { display: flex; flex-direction: column; gap: 7px; }
+
+    .ref-card { border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; transition: border-color 0.15s; }
+    .ref-card:hover { border-color: #bbb; }
+    .ref-card.brain-card { border-color: var(--brain-border); background: var(--brain-light); }
+    .ref-card.brain-card:hover { border-color: var(--brain); }
+
+    .ref-card-header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(0,0,0,0.02); border-bottom: 1px solid #f0f0f0; }
+    .ref-card.brain-card .ref-card-header { background: rgba(124,58,237,0.05); border-bottom-color: var(--brain-border); }
+
+    .ref-card-icon { font-size: 1rem; flex-shrink: 0; }
+    .ref-card-name { flex: 1; font-size: 0.85rem; font-weight: 600; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ref-card-meta { font-size: 0.72rem; color: #aaa; white-space: nowrap; flex-shrink: 0; }
+    .ref-card-remove {
+      background: none; border: none; color: #bbb; cursor: pointer;
+      font-size: 0.85rem; padding: 2px 5px; border-radius: 4px;
+      transition: color 0.15s, background 0.15s; flex-shrink: 0; line-height: 1;
+    }
+    .ref-card-remove:hover { color: var(--red); background: var(--red-bg); }
+    .ref-card-preview { padding: 7px 10px; font-size: 0.78rem; color: #777; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .ref-loading-bar { height: 2px; background: linear-gradient(90deg, var(--indigo) 0%, var(--indigo-light) 50%, var(--indigo) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+    .ref-empty { font-size: 0.8rem; color: #ccc; text-align: center; padding: 14px; border: 1.5px dashed #e8e8e8; border-radius: 8px; }
+
+    /* Brain summary banner in AI modal */
+    .brain-banner {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--brain-light); border: 1.5px solid var(--brain-border);
+      border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; font-size: 0.82rem;
+    }
+    .brain-banner .brain-icon { font-size: 1.2rem; flex-shrink: 0; }
+    .brain-banner .brain-text { flex: 1; color: #5b21b6; line-height: 1.4; }
+    .brain-banner .brain-manage { font-size: 0.75rem; font-weight: 600; color: var(--brain); background: none; border: none; cursor: pointer; text-decoration: underline; white-space: nowrap; padding: 0; }
+
+    /* Brain modal header */
+    .brain-modal-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .brain-modal-header .brain-icon-lg { font-size: 1.5rem; }
+
+    /* ════════════════════════════════════════
+       CATALOG
+    ════════════════════════════════════════ */
+    .btn-save {
+      background: none; border: 1.5px solid #22c55e; color: #15803d;
+      border-radius: 7px; padding: 8px 16px; font-size: 0.875rem; font-weight: 500;
+      cursor: pointer; font-family: inherit; transition: background 0.15s, color 0.15s;
+    }
+    .btn-save:hover { background: #f0fdf4; }
+    .btn-save:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .catalog-search {
+      width: 100%; padding: 8px 12px; font-size: 0.9rem; border: 1.5px solid var(--border);
+      border-radius: 7px; outline: none; font-family: inherit; margin-bottom: 14px;
+      transition: border-color 0.15s;
+    }
+    .catalog-search:focus { border-color: var(--indigo); }
+
+    .catalog-list { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto; }
+
+    .catalog-card {
+      border: 1.5px solid var(--border); border-radius: 9px; overflow: hidden;
+      background: #fff; transition: border-color 0.15s;
+    }
+    .catalog-card:hover { border-color: #bbb; }
+
+    .catalog-card-header {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; background: #fafafa; border-bottom: 1px solid #f0f0f0;
+    }
+    .catalog-card-title {
+      flex: 1; font-size: 0.88rem; font-weight: 600; color: #222;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+    }
+    .catalog-card-title:hover { color: var(--indigo); }
+    .catalog-card-meta { font-size: 0.72rem; color: #aaa; white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+    .catalog-card-body { padding: 8px 12px; font-size: 0.8rem; color: #666; line-height: 1.5; }
+    .catalog-card-preview { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+    .catalog-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .cat-btn {
+      padding: 4px 10px; font-size: 0.75rem; font-weight: 500; border-radius: 5px;
+      border: 1.5px solid var(--border); background: #fff; color: #555; cursor: pointer; transition: all 0.12s;
+    }
+    .cat-btn:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-light); }
+    .cat-btn.del:hover { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+
+    .catalog-empty { font-size: 0.85rem; color: #bbb; text-align: center; padding: 32px 16px; }
+
+    .catalog-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #22c55e; color: #fff; border-radius: 99px;
+      font-size: 0.65rem; font-weight: 700; padding: 1px 5px; margin-left: 3px;
+      min-width: 16px; vertical-align: middle;
+    }
+
+    /* ── Catalog folder layout ── */
+    .catalog-layout { display: flex; gap: 0; }
+    .catalog-sidebar {
+      width: 158px; flex-shrink: 0; border-right: 1.5px solid var(--border);
+      padding-right: 12px; margin-right: 16px; display: flex; flex-direction: column; gap: 0;
+    }
+    .catalog-content { flex: 1; min-width: 0; }
+    .folder-nav { flex: 1; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; max-height: 440px; overflow-y: auto; }
+    .folder-item {
+      display: flex; align-items: center; gap: 5px; padding: 6px 8px;
+      border-radius: 6px; font-size: 0.8rem; font-weight: 500; color: #555;
+      cursor: pointer; transition: background 0.12s, color 0.12s;
+      border: none; background: none; text-align: left; width: 100%; overflow: hidden;
+    }
+    .folder-item:hover { background: #f0f0f5; color: #333; }
+    .folder-item.active { background: var(--indigo-light); color: var(--indigo); font-weight: 600; }
+    .folder-item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-item-count {
+      font-size: 0.68rem; background: #e8e8e8; color: #888;
+      border-radius: 99px; padding: 1px 5px; flex-shrink: 0; min-width: 18px; text-align: center;
+    }
+    .folder-item.active .folder-item-count { background: var(--indigo-border); color: var(--indigo); }
+    .folder-item-ops { display: none; gap: 1px; flex-shrink: 0; }
+    .folder-item:hover .folder-item-ops { display: flex; }
+    .folder-op-btn {
+      background: none; border: none; cursor: pointer; font-size: 0.7rem;
+      color: #bbb; padding: 1px 3px; border-radius: 3px; line-height: 1;
+    }
+    .folder-op-btn:hover { color: #555; background: rgba(0,0,0,0.07); }
+    .new-folder-btn {
+      padding: 6px 8px; font-size: 0.78rem; font-weight: 500;
+      border: 1.5px dashed var(--border); border-radius: 6px;
+      background: none; color: #999; cursor: pointer; width: 100%;
+      transition: border-color 0.15s, color 0.15s, background 0.15s; margin-top: 2px;
+    }
+    .new-folder-btn:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-light); }
+    .catalog-card-folder-badge {
+      font-size: 0.68rem; font-weight: 600; color: var(--indigo);
+      background: var(--indigo-light); border: 1px solid var(--indigo-border);
+      border-radius: 99px; padding: 1px 6px; white-space: nowrap;
+    }
+    .cat-folder-select {
+      padding: 3px 5px; font-size: 0.74rem; border-radius: 5px;
+      border: 1.5px solid var(--border); background: #fff; color: #555;
+      cursor: pointer; outline: none; font-family: inherit; transition: border-color 0.15s;
+    }
+    .cat-folder-select:hover, .cat-folder-select:focus { border-color: var(--indigo); }
+    @media (max-width: 600px) {
+      .catalog-layout { flex-direction: column; }
+      .catalog-sidebar { width: 100%; border-right: none; border-bottom: 1.5px solid var(--border); padding-right: 0; margin-right: 0; padding-bottom: 10px; margin-bottom: 12px; }
+      .folder-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; max-height: none; padding-bottom: 4px; }
+      .folder-item { white-space: nowrap; flex-shrink: 0; }
+      .new-folder-btn { flex-shrink: 0; white-space: nowrap; width: auto; }
+    }
+
+    /* Save dialog inline under actions */
+    .save-dialog {
+      display: none; margin-top: 8px; background: #f0fdf4;
+      border: 1.5px solid #bbf7d0; border-radius: 9px; padding: 12px;
+    }
+    .save-dialog.open { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .save-dialog input {
+      flex: 1; min-width: 180px; padding: 7px 10px; font-size: 0.875rem;
+      border: 1.5px solid #86efac; border-radius: 6px; outline: none; font-family: inherit;
+      transition: border-color 0.15s; background: #fff;
+    }
+    .save-dialog input:focus { border-color: #22c55e; }
+
+    @media (max-width: 500px) {
+      .container { padding: 18px; }
+      .stat-value { font-size: 1.4rem; }
+      .modal { padding: 20px; }
+      .header-btns { flex-direction: column; gap: 6px; }
+      #editor { min-height: 400px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     CATALOG MODAL
+════════════════════════════════════════ -->
+<div id="catalogModal" class="modal-overlay">
+  <div class="modal modal-wide">
+    <button class="modal-close" onclick="closeCatalog()">✕</button>
+    <h2>📚 Saved Generations</h2>
+    <p class="modal-subtitle">Responses you've saved for reference or reuse.</p>
+
+    <div class="catalog-layout">
+      <!-- Folder sidebar -->
+      <div class="catalog-sidebar">
+        <div class="folder-nav" id="folderNav"></div>
+        <button class="new-folder-btn" onclick="createFolder()">+ New Folder</button>
+      </div>
+
+      <!-- Main content -->
+      <div class="catalog-content">
+        <input class="catalog-search" id="catalogSearch" type="text" placeholder="Search by title or content…"
+          oninput="renderCatalog()" />
+        <div class="catalog-list" id="catalogList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SETTINGS MODAL
+════════════════════════════════════════ -->
+<div id="settingsModal" class="modal-overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSettings()">✕</button>
+    <h2>⚙️ Settings</h2>
+
+    <div class="field">
+      <label>Z.AI API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="Paste your Z.AI API key…" autocomplete="off" />
+      <p class="hint">Stored locally in your browser only — never sent anywhere except Z.AI.</p>
+    </div>
+    <div class="field">
+      <label>Model</label>
+      <select id="modelSelect">
+        <option value="glm-5">glm-5 (Recommended)</option>
+        <option value="glm-4-plus">glm-4-plus</option>
+        <option value="glm-4-air">glm-4-air (Fast)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+      <button class="btn btn-ghost" onclick="closeSettings()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     BRAIN MODAL
+════════════════════════════════════════ -->
+<div id="brainModal" class="modal-overlay">
+  <div class="modal modal-brain">
+    <button class="modal-close" onclick="closeBrain()">✕</button>
+    <div class="brain-modal-header">
+      <span class="brain-icon-lg">🧠</span>
+      <div>
+        <h2 style="margin-bottom:0">Reference Brain</h2>
+      </div>
+    </div>
+    <p class="modal-subtitle">Saved documents automatically included in every AI generation. Build your brain once — all context carries forward.</p>
+
+    <div class="ref-section ref-section-brain">
+      <div class="ref-header">
+        <div>
+          <span class="ref-label" style="color:var(--brain)">Saved Documents</span>
+          <span class="ref-count brain-count" id="brainCount"></span>
+        </div>
+        <div class="ref-add-btns">
+          <button class="ref-add-btn" onclick="showBrainPasteForm()">📋 Paste Text</button>
+          <button class="ref-add-btn" onclick="triggerBrainUpload()">📁 Upload File</button>
+          <input type="file" id="brainFileInput" accept=".txt,.md,.pdf,.docx,.html,.csv" style="display:none" multiple onchange="handleBrainUpload(event)" />
+        </div>
+      </div>
+      <p class="ref-hint">Supports .txt, .md, .pdf, .docx, .html, .csv — add your org overview, mission statement, impact data, past narratives, etc.</p>
+
+      <!-- Brain paste form -->
+      <div class="paste-form" id="brainPasteForm" style="display:none">
+        <input type="text" id="brainRefName" placeholder="Label (e.g. Mission Statement)" maxlength="80" />
+        <textarea id="brainRefContent" placeholder="Paste your reference text here…"></textarea>
+        <div class="paste-form-actions">
+          <button class="btn btn-primary btn-sm" onclick="addBrainPasteRef()">Save to Brain</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideBrainPasteForm()">Cancel</button>
+        </div>
+      </div>
+
+      <div id="brainRefList" class="ref-list"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeBrain()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     AI GENERATE MODAL
+════════════════════════════════════════ -->
+<div id="aiModal" class="modal-overlay">
+  <div class="modal modal-wide">
+    <button class="modal-close" onclick="closeAI()">✕</button>
+    <h2>✨ Generate with AI</h2>
+
+    <div id="aiLimitNotice" class="ai-limit-notice" style="display:none"></div>
+
+    <!-- Brain summary banner -->
+    <div class="brain-banner" id="brainBanner" style="display:none">
+      <span class="brain-icon">🧠</span>
+      <span class="brain-text" id="brainBannerText"></span>
+      <button class="brain-manage" onclick="closeThenBrain()">Manage Brain</button>
+    </div>
+
+    <div class="field">
+      <label>What do you want to write?</label>
+      <textarea id="aiPrompt" placeholder='e.g. "Write a compelling need statement for our youth literacy program. We serve 200 kids in low-income neighborhoods."'></textarea>
+    </div>
+
+    <div class="field">
+      <label>Tone</label>
+      <div class="tone-group" id="toneGroup">
+        <button class="tone-btn active" data-tone="professional">Professional</button>
+        <button class="tone-btn" data-tone="persuasive">Persuasive</button>
+        <button class="tone-btn" data-tone="formal">Formal</button>
+        <button class="tone-btn" data-tone="conversational">Conversational</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Insert as</label>
+      <div class="insert-group" id="insertGroup">
+        <button class="insert-btn active" data-mode="replace">Replace content</button>
+        <button class="insert-btn" data-mode="append">Add to end</button>
+      </div>
+    </div>
+
+    <!-- Session references -->
+    <div class="ref-section">
+      <div class="ref-header">
+        <div>
+          <span class="ref-label">Additional References</span>
+          <span class="ref-count" id="sessionRefCount"></span>
+        </div>
+        <div class="ref-add-btns">
+          <button class="ref-add-btn" onclick="showSessionPasteForm()">📋 Paste Text</button>
+          <button class="ref-add-btn" onclick="triggerSessionUpload()">📁 Upload File</button>
+          <input type="file" id="sessionFileInput" accept=".txt,.md,.pdf,.docx,.html,.csv" style="display:none" multiple onchange="handleSessionUpload(event)" />
+        </div>
+      </div>
+      <p class="ref-hint">One-time context for this generation only (not saved). Supports .txt, .md, .pdf, .docx, .html, .csv</p>
+
+      <!-- Session paste form -->
+      <div class="paste-form" id="sessionPasteForm" style="display:none">
+        <input type="text" id="sessionRefName" placeholder="Label (e.g. Grant Requirements)" maxlength="80" />
+        <textarea id="sessionRefContent" placeholder="Paste your reference text here…"></textarea>
+        <div class="paste-form-actions">
+          <button class="btn btn-primary btn-sm" onclick="addSessionPasteRef()">Add Reference</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideSessionPasteForm()">Cancel</button>
+        </div>
+      </div>
+
+      <div id="sessionRefList" class="ref-list"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ai" id="generateBtn" onclick="generateAI()">✨ Generate</button>
+      <button class="btn btn-ghost" onclick="closeAI()">Cancel</button>
+    </div>
+
+    <div id="aiError" class="error-msg" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════ -->
+<div class="container">
+  <div class="header-row">
+    <div>
+      <h1>Grant &amp; Application Formatter</h1>
+      <p class="subtitle">Write, edit, and stay within word or character limits for any application.</p>
+    </div>
+    <div class="header-btns">
+      <button class="icon-btn" onclick="openCatalog()" title="Saved generations">📚 Catalog <span class="catalog-badge" id="catalogBadge" style="display:none">0</span></button>
+      <button class="icon-btn brain-btn" onclick="openBrain()">🧠 Brain <span class="brain-badge" id="brainBtnBadge" style="display:none">0</span></button>
+      <button class="icon-btn" onclick="openSettings()">⚙️ Settings</button>
+    </div>
+  </div>
+
+  <div class="limit-row">
+    <label>Limit type:</label>
+    <div class="toggle-group">
+      <button id="modeWords" class="active" onclick="setMode('words')">Words</button>
+      <button id="modeChars" onclick="setMode('chars')">Characters</button>
+    </div>
+    <div class="limit-input-wrap">
+      <label for="limitVal">Limit:</label>
+      <input type="number" id="limitVal" min="0" placeholder="e.g. 500" />
+    </div>
+    <span class="limit-hint" id="limitHint">(optional)</span>
+  </div>
+
+  <div class="toolbar">
+    <button onmousedown="fmt('bold')" title="Bold"><b>B</b></button>
+    <button onmousedown="fmt('italic')" title="Italic"><i>I</i></button>
+    <button onmousedown="fmt('underline')" title="Underline"><u>U</u></button>
+    <div class="sep"></div>
+    <button onmousedown="fmt('insertUnorderedList')" title="Bullet list">• List</button>
+    <button onmousedown="fmt('insertOrderedList')" title="Numbered list">1. List</button>
+    <div class="sep"></div>
+    <button onmousedown="fmt('justifyLeft')" title="Align left">⬤⬅</button>
+    <button onmousedown="fmt('justifyCenter')" title="Center">⬤↔</button>
+    <button onmousedown="fmt('justifyRight')" title="Align right">⬤➡</button>
+    <div class="sep"></div>
+    <button onmousedown="stripFormatting(event)" title="Remove formatting" style="font-weight:700;font-size:0.75rem;color:#777">Tx</button>
+    <div class="sep"></div>
+    <div class="emoji-wrap">
+      <button id="emojiToggle" onclick="toggleEmoji(event)" title="Insert emoji">😀</button>
+      <div class="emoji-panel" id="emojiPanel">
+        <div class="emoji-tabs" id="emojiTabs"></div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor" contenteditable="true" data-placeholder="Paste or type your response here…" spellcheck="true"></div>
+
+  <div class="streaming-indicator" id="streamingIndicator">
+    <div class="streaming-dots"><span></span><span></span><span></span></div>
+    <span>AI is writing…</span>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-header">
+      <span id="progressLabel">0 / 0</span>
+      <span class="over-label" id="overLabel">OVER LIMIT</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat" id="statWords"><div class="stat-value" id="wordCount">0</div><div class="stat-label">Words</div></div>
+    <div class="stat" id="statChars"><div class="stat-value" id="charCount">0</div><div class="stat-label">Characters</div></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-ai" id="aiBtn" onclick="openAI()">✨ Generate with AI</button>
+    <button class="btn btn-primary" onclick="copyText()">Copy Plain Text</button>
+    <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+    <button class="btn-save" id="saveBtn" onclick="openSaveDialog()" title="Save to catalog">💾 Save</button>
+    <span class="copy-confirm" id="copyConfirm">Copied!</span>
+  </div>
+
+  <!-- Save dialog (inline, appears below actions) -->
+  <div class="save-dialog" id="saveDialog">
+    <input type="text" id="saveTitleInput" placeholder="Title for this response…" maxlength="100"
+      onkeydown="if(event.key==='Enter')confirmSave(); if(event.key==='Escape')closeSaveDialog();" />
+    <select id="saveFolderSelect" title="Save to folder"
+      style="padding:6px 8px;font-size:0.8rem;border:1.5px solid #86efac;border-radius:6px;outline:none;font-family:inherit;background:#fff;color:#444;cursor:pointer;transition:border-color 0.15s;"
+      onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='#86efac'">
+      <option value="">📁 No folder</option>
+    </select>
+    <button class="btn btn-primary btn-sm" onclick="confirmSave()">Save</button>
+    <button class="btn btn-ghost btn-sm" onclick="closeSaveDialog()">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+let mode         = 'words';
+let selectedTone = 'professional';
+let insertMode   = 'replace';
+let emojiOpen    = false;
+let isStreaming  = false;
+let savedRange   = null;
+
+// Brain: persisted in localStorage
+let brainRefs    = [];   // [{ id, name, content, type, size, createdAt }]
+
+// Session: cleared on page reload
+let sessionRefs  = [];
+let refIdCounter = 0;
+
+const BRAIN_KEY = 'zai_brain_refs';
+
+// ════════════════════════════════════════
+// EMOJI DATA
+// ════════════════════════════════════════
+const EMOJI_CATEGORIES = [
+  { label:'😀', title:'Smileys', emojis:['😀','😃','😄','😁','😅','😂','🤣','😊','😇','🙂','😉','😍','🥰','😘','😋','😎','🤩','🥳','😏','😒','😢','😭','😤','😠','🤯','😳','🥺','🤗','🤔','😬','🙄','😴','🤧','😷','🤒','🤕','🤑','😈','👿','💀','👻','🤖'] },
+  { label:'👋', title:'Gestures', emojis:['👋','🤚','🖐️','✋','🤙','👌','✌️','🤞','🤟','🤘','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','🤝','🙏','💪','🫶','🫡','💅','🤳','🦵','🦶','👂','👀','👄','💋'] },
+  { label:'❤️', title:'Symbols', emojis:['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💕','💞','💓','💗','💖','💘','💝','⭐','🌟','✨','💫','🔥','🎯','✅','❌','⚡','🚀','💡','🎉','🎊','🏆','🥇','🎖️','🔑','💎','🌈','☀️','🌙'] },
+  { label:'🌿', title:'Nature', emojis:['🌸','🌺','🌻','🌹','🌷','🌼','💐','🍀','🌿','☘️','🌱','🌲','🌳','🌴','🌵','🍄','🌾','🦋','🐝','🐞','🌊','🌀','❄️','⛅','🌤️','⛄','🌋','🏔️','🏖️','🌍'] },
+  { label:'📋', title:'Work', emojis:['📝','📋','📊','📈','📉','💼','🏢','🎓','📚','📖','💻','📱','🖥️','⌨️','📧','📞','☎️','📅','🗓️','📌','📎','✂️','🔧','⚙️','🔍','💡','📢','🏆','🤝','💰','🌍','🔐','📣','🗂️','📁'] }
+];
+
+// ════════════════════════════════════════
+// DOM REFS
+// ════════════════════════════════════════
+const editor        = document.getElementById('editor');
+const limitVal      = document.getElementById('limitVal');
+const progressWrap  = document.getElementById('progressWrap');
+const progressFill  = document.getElementById('progressFill');
+const progressLabel = document.getElementById('progressLabel');
+const overLabel     = document.getElementById('overLabel');
+const wordCountEl   = document.getElementById('wordCount');
+const charCountEl   = document.getElementById('charCount');
+const statWords     = document.getElementById('statWords');
+const statChars     = document.getElementById('statChars');
+const streamingInd  = document.getElementById('streamingIndicator');
+const emojiPanel    = document.getElementById('emojiPanel');
+const emojiTabs     = document.getElementById('emojiTabs');
+const emojiGrid     = document.getElementById('emojiGrid');
+const aiBtn         = document.getElementById('aiBtn');
+const generateBtn   = document.getElementById('generateBtn');
+
+// ════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════
+const TYPE_ICONS = { paste:'📋', txt:'📄', md:'📝', pdf:'📑', docx:'📃', html:'🌐', csv:'📊', default:'📁' };
+function getIcon(t) { return TYPE_ICONS[t] || TYPE_ICONS.default; }
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtSize(b) {
+  if (!b) return '';
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/(1024*1024)).toFixed(1) + ' MB';
+}
+
+// ════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════
+function loadSettings() {
+  document.getElementById('apiKeyInput').value = localStorage.getItem('zai_api_key') || '';
+  document.getElementById('modelSelect').value = localStorage.getItem('zai_model') || 'glm-5';
+}
+function saveSettings() {
+  localStorage.setItem('zai_api_key', document.getElementById('apiKeyInput').value.trim());
+  localStorage.setItem('zai_model', document.getElementById('modelSelect').value);
+  closeSettings();
+}
+function openSettings()  { loadSettings(); document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+// ════════════════════════════════════════
+// COUNT & DISPLAY
+// ════════════════════════════════════════
+function plainText() { return editor.innerText || ''; }
+function countWords(t) { const s = t.trim(); return s === '' ? 0 : s.split(/\s+/).length; }
+
+function update() {
+  const text  = plainText();
+  const words = countWords(text);
+  const chars = text.length;
+  wordCountEl.textContent = words.toLocaleString();
+  charCountEl.textContent = chars.toLocaleString();
+
+  const limit    = parseInt(limitVal.value, 10);
+  const hasLimit = !isNaN(limit) && limit > 0;
+  const current  = mode === 'words' ? words : chars;
+  const unit     = mode === 'words' ? 'words' : 'characters';
+  document.getElementById('limitHint').textContent = hasLimit ? `(${unit} limit)` : '(optional)';
+
+  if (hasLimit) {
+    progressWrap.classList.add('visible');
+    const pct  = Math.min((current / limit) * 100, 100);
+    const over = current > limit;
+    progressFill.style.width      = pct + '%';
+    progressFill.style.background = over ? 'var(--red)' : pct >= 90 ? 'var(--amber)' : 'var(--green)';
+    progressLabel.textContent = `${current.toLocaleString()} / ${limit.toLocaleString()} ${unit}`;
+    overLabel.classList.toggle('show', over);
+    statWords.classList.toggle('over', mode === 'words' && over);
+    statChars.classList.toggle('over', mode === 'chars' && over);
+  } else {
+    progressWrap.classList.remove('visible');
+    overLabel.classList.remove('show');
+    statWords.classList.remove('over');
+    statChars.classList.remove('over');
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeWords').classList.toggle('active', m === 'words');
+  document.getElementById('modeChars').classList.toggle('active', m === 'chars');
+  update();
+}
+
+// ════════════════════════════════════════
+// FORMATTING
+// ════════════════════════════════════════
+function fmt(cmd) { document.execCommand(cmd, false, null); editor.focus(); update(); }
+
+function stripFormatting(e) {
+  e.preventDefault();
+  const text = plainText();
+  editor.innerText = text;
+  const range = document.createRange();
+  const sel   = window.getSelection();
+  range.selectNodeContents(editor); range.collapse(false);
+  sel.removeAllRanges(); sel.addRange(range);
+  editor.focus(); update();
+}
+
+// ════════════════════════════════════════
+// EMOJI PICKER
+// ════════════════════════════════════════
+function buildEmojiPicker() {
+  EMOJI_CATEGORIES.forEach((cat, i) => {
+    const btn = document.createElement('button');
+    btn.textContent = cat.label; btn.title = cat.title;
+    if (i === 0) btn.classList.add('active');
+    btn.onclick = () => {
+      emojiTabs.querySelectorAll('button').forEach((b, idx) => b.classList.toggle('active', idx === i));
+      renderEmojiGrid(i);
+    };
+    emojiTabs.appendChild(btn);
+  });
+  renderEmojiGrid(0);
+}
+function renderEmojiGrid(i) {
+  emojiGrid.innerHTML = '';
+  EMOJI_CATEGORIES[i].emojis.forEach(emoji => {
+    const btn = document.createElement('button');
+    btn.textContent = emoji; btn.title = emoji;
+    btn.onmousedown = (e) => { e.preventDefault(); insertEmoji(emoji); };
+    emojiGrid.appendChild(btn);
+  });
+}
+function toggleEmoji(e) {
+  e.preventDefault(); e.stopPropagation();
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode))
+    savedRange = sel.getRangeAt(0).cloneRange();
+  emojiOpen = !emojiOpen;
+  emojiPanel.classList.toggle('open', emojiOpen);
+}
+function insertEmoji(emoji) {
+  editor.focus();
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !editor.contains(sel.anchorNode)) {
+    if (savedRange) { sel.removeAllRanges(); sel.addRange(savedRange); }
+    else {
+      const r = document.createRange();
+      r.selectNodeContents(editor); r.collapse(false);
+      sel.removeAllRanges(); sel.addRange(r);
+    }
+  }
+  document.execCommand('insertText', false, emoji);
+  if (sel.rangeCount > 0) savedRange = sel.getRangeAt(0).cloneRange();
+  update();
+}
+document.addEventListener('click', (e) => {
+  if (emojiOpen && !emojiPanel.contains(e.target) && e.target.id !== 'emojiToggle') {
+    emojiOpen = false; emojiPanel.classList.remove('open');
+  }
+});
+
+// ════════════════════════════════════════
+// COPY & CLEAR
+// ════════════════════════════════════════
+async function copyText() {
+  const text = plainText();
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  }
+  const el = document.getElementById('copyConfirm');
+  el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2000);
+}
+function clearAll() { editor.innerHTML = ''; update(); editor.focus(); }
+
+editor.addEventListener('paste', e => {
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+});
+editor.addEventListener('input', update);
+limitVal.addEventListener('input', update);
+
+// ════════════════════════════════════════
+// BRAIN — PERSISTENT REFERENCES
+// ════════════════════════════════════════
+function loadBrain() {
+  try { brainRefs = JSON.parse(localStorage.getItem(BRAIN_KEY) || '[]'); }
+  catch { brainRefs = []; }
+}
+function saveBrain() {
+  localStorage.setItem(BRAIN_KEY, JSON.stringify(brainRefs));
+}
+
+function openBrain() {
+  renderBrainList();
+  document.getElementById('brainModal').classList.add('open');
+}
+function closeBrain() { document.getElementById('brainModal').classList.remove('open'); }
+
+function updateBrainBadge() {
+  const badge = document.getElementById('brainBtnBadge');
+  const n = brainRefs.length;
+  badge.textContent = n;
+  badge.style.display = n > 0 ? '' : 'none';
+}
+
+function renderBrainList() {
+  const list  = document.getElementById('brainRefList');
+  const count = document.getElementById('brainCount');
+  count.textContent = brainRefs.length > 0 ? `(${brainRefs.length})` : '';
+
+  if (brainRefs.length === 0) {
+    list.innerHTML = '<div class="ref-empty">No saved documents yet — add your org overview, mission, impact data, etc.</div>';
+    return;
+  }
+  list.innerHTML = brainRefs.map(ref => `
+    <div class="ref-card brain-card">
+      <div class="ref-card-header">
+        <span class="ref-card-icon">${getIcon(ref.type)}</span>
+        <span class="ref-card-name">${escHtml(ref.name)}</span>
+        ${ref.size ? `<span class="ref-card-meta">${fmtSize(ref.size)}</span>` : ''}
+        <button class="ref-card-remove" onclick="removeBrainRef('${ref.id}')" title="Remove">✕</button>
+      </div>
+      <div class="ref-card-preview">${escHtml((ref.content||'').trim().slice(0,160))}${(ref.content||'').length > 160 ? '…' : ''}</div>
+    </div>
+  `).join('');
+  updateBrainBadge();
+}
+
+function addBrainRef(name, content, type, size) {
+  const id = `b${++refIdCounter}`;
+  brainRefs.push({ id, name, content, type, size: size || 0, createdAt: new Date().toISOString() });
+  saveBrain();
+  renderBrainList();
+  updateBrainBadge();
+}
+
+function removeBrainRef(id) {
+  brainRefs = brainRefs.filter(r => r.id !== id);
+  saveBrain();
+  renderBrainList();
+  updateBrainBadge();
+}
+
+// Brain paste form
+function showBrainPasteForm()  { document.getElementById('brainPasteForm').style.display='block'; document.getElementById('brainRefName').focus(); }
+function hideBrainPasteForm() {
+  document.getElementById('brainPasteForm').style.display='none';
+  document.getElementById('brainRefName').value=''; document.getElementById('brainRefContent').value='';
+}
+function addBrainPasteRef() {
+  const name    = document.getElementById('brainRefName').value.trim() || 'Saved Text';
+  const content = document.getElementById('brainRefContent').value.trim();
+  if (!content) { document.getElementById('brainRefContent').focus(); return; }
+  addBrainRef(name, content, 'paste', 0);
+  hideBrainPasteForm();
+}
+
+// Brain file upload
+function triggerBrainUpload() { document.getElementById('brainFileInput').click(); }
+async function handleBrainUpload(event) {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  for (const file of files) {
+    const ext  = file.name.split('.').pop().toLowerCase();
+    const name = file.name.replace(/\.[^.]+$/, '');
+    try {
+      const content = await readFileContent(file, ext);
+      addBrainRef(name, content, ext, file.size);
+    } catch (err) {
+      alert(`Could not read "${file.name}": ${err.message}`);
+    }
+  }
+}
+
+// ════════════════════════════════════════
+// SESSION REFERENCES
+// ════════════════════════════════════════
+function renderSessionList() {
+  const list  = document.getElementById('sessionRefList');
+  const count = document.getElementById('sessionRefCount');
+  count.textContent = sessionRefs.length > 0 ? `(${sessionRefs.length})` : '';
+
+  if (sessionRefs.length === 0) {
+    list.innerHTML = '<div class="ref-empty">No additional references for this session</div>';
+    return;
+  }
+  list.innerHTML = sessionRefs.map(ref => `
+    <div class="ref-card${ref.loading ? ' loading' : ''}">
+      ${ref.loading ? '<div class="ref-loading-bar"></div>' : ''}
+      <div class="ref-card-header">
+        <span class="ref-card-icon">${getIcon(ref.type)}</span>
+        <span class="ref-card-name">${escHtml(ref.name)}</span>
+        ${ref.size ? `<span class="ref-card-meta">${fmtSize(ref.size)}</span>` : ''}
+        <button class="ref-card-remove" onclick="removeSessionRef('${ref.id}')" title="Remove">✕</button>
+      </div>
+      <div class="ref-card-preview">${ref.loading ? 'Reading file…' : escHtml((ref.content||'').trim().slice(0,160)) + ((ref.content||'').length > 160 ? '…' : '')}</div>
+    </div>
+  `).join('');
+}
+
+function addSessionRef(name, content, type, size) {
+  const id = `s${++refIdCounter}`;
+  sessionRefs.push({ id, name, content, type, size: size||0 });
+  renderSessionList();
+}
+
+function addSessionLoadingRef(name, type) {
+  const id = `s${++refIdCounter}`;
+  sessionRefs.push({ id, name, content: '', type, loading: true });
+  renderSessionList();
+  return id;
+}
+
+function resolveSessionRef(id, content, name) {
+  const ref = sessionRefs.find(r => r.id === id);
+  if (!ref) return;
+  ref.content = content; ref.name = name || ref.name; ref.loading = false;
+  renderSessionList();
+}
+
+function removeSessionRef(id) {
+  sessionRefs = sessionRefs.filter(r => r.id !== id);
+  renderSessionList();
+}
+
+// Session paste form
+function showSessionPasteForm()  { document.getElementById('sessionPasteForm').style.display='block'; document.getElementById('sessionRefName').focus(); }
+function hideSessionPasteForm() {
+  document.getElementById('sessionPasteForm').style.display='none';
+  document.getElementById('sessionRefName').value=''; document.getElementById('sessionRefContent').value='';
+}
+function addSessionPasteRef() {
+  const name    = document.getElementById('sessionRefName').value.trim() || 'Reference';
+  const content = document.getElementById('sessionRefContent').value.trim();
+  if (!content) { document.getElementById('sessionRefContent').focus(); return; }
+  addSessionRef(name, content, 'paste');
+  hideSessionPasteForm();
+}
+
+// Session file upload
+function triggerSessionUpload() { document.getElementById('sessionFileInput').click(); }
+async function handleSessionUpload(event) {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  for (const file of files) {
+    const ext  = file.name.split('.').pop().toLowerCase();
+    const name = file.name.replace(/\.[^.]+$/, '');
+    const loadId = addSessionLoadingRef(file.name, ext);
+    try {
+      const content = await readFileContent(file, ext);
+      resolveSessionRef(loadId, content, name);
+    } catch (err) {
+      sessionRefs = sessionRefs.filter(r => r.id !== loadId);
+      renderSessionList();
+      showAIError(`Could not read "${file.name}": ${err.message}`);
+    }
+  }
+}
+
+// ════════════════════════════════════════
+// FILE READERS
+// ════════════════════════════════════════
+async function readFileContent(file, ext) {
+  if (['txt','md','csv','html'].includes(ext)) return readAsText(file);
+  if (ext === 'pdf')  return readPDF(file);
+  if (ext === 'docx') return readDOCX(file);
+  return readAsText(file);
+}
+function readAsText(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = e => res(e.target.result);
+    r.onerror = () => rej(new Error('File read failed'));
+    r.readAsText(file, 'utf-8');
+  });
+}
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error(`Failed to load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+async function readPDF(file) {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const buf = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+  let text = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    text += (await page.getTextContent()).items.map(it => it.str).join(' ') + '\n\n';
+  }
+  return text.trim();
+}
+async function readDOCX(file) {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+  const buf    = await file.arrayBuffer();
+  const result = await window.mammoth.extractRawText({ arrayBuffer: buf });
+  return result.value;
+}
+
+// ════════════════════════════════════════
+// AI MODAL
+// ════════════════════════════════════════
+function openAI() {
+  const apiKey = localStorage.getItem('zai_api_key') || '';
+  if (!apiKey) { openSettings(); document.getElementById('apiKeyInput').focus(); return; }
+
+  // Limit notice
+  const limit  = parseInt(limitVal.value, 10);
+  const notice = document.getElementById('aiLimitNotice');
+  if (!isNaN(limit) && limit > 0) {
+    notice.textContent = `⚠️ AI will target your current limit: ${limit.toLocaleString()} ${mode === 'words' ? 'words' : 'characters'}.`;
+    notice.style.display = 'block';
+  } else { notice.style.display = 'none'; }
+
+  // Brain banner
+  const banner = document.getElementById('brainBanner');
+  if (brainRefs.length > 0) {
+    const noun = brainRefs.length === 1 ? 'document' : 'documents';
+    document.getElementById('brainBannerText').textContent =
+      `🧠 ${brainRefs.length} saved ${noun} will be used as context: ${brainRefs.map(r => r.name).join(', ')}.`;
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+
+  document.getElementById('aiError').style.display = 'none';
+  renderSessionList();
+  document.getElementById('aiModal').classList.add('open');
+  setTimeout(() => document.getElementById('aiPrompt').focus(), 50);
+}
+
+function closeAI() {
+  if (isStreaming) return;
+  document.getElementById('aiModal').classList.remove('open');
+}
+
+function closeThenBrain() {
+  closeAI();
+  setTimeout(openBrain, 50);
+}
+
+document.getElementById('toneGroup').addEventListener('click', e => {
+  const btn = e.target.closest('.tone-btn'); if (!btn) return;
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); selectedTone = btn.dataset.tone;
+});
+document.getElementById('insertGroup').addEventListener('click', e => {
+  const btn = e.target.closest('.insert-btn'); if (!btn) return;
+  document.querySelectorAll('.insert-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); insertMode = btn.dataset.mode;
+});
+
+// Build combined context from brain + session
+function buildRefContext() {
+  const all = [
+    ...brainRefs.filter(r => r.content),
+    ...sessionRefs.filter(r => !r.loading && r.content)
+  ];
+  if (all.length === 0) return '';
+  return all.map(r => `=== ${r.name} ===\n${r.content}`).join('\n\n');
+}
+
+// ════════════════════════════════════════
+// AI GENERATION (streaming)
+// ════════════════════════════════════════
+async function generateAI() {
+  const apiKey = localStorage.getItem('zai_api_key') || '';
+  const model  = localStorage.getItem('zai_model')   || 'glm-5';
+  const prompt = document.getElementById('aiPrompt').value.trim();
+  const errEl  = document.getElementById('aiError');
+
+  if (!apiKey) { showAIError('No API key. Go to Settings.'); return; }
+  if (!prompt)  { showAIError('Please describe what you want to write.'); return; }
+
+  const limit    = parseInt(limitVal.value, 10);
+  const hasLimit = !isNaN(limit) && limit > 0;
+  const unit     = mode === 'words' ? 'words' : 'characters';
+
+  let systemPrompt = `You are a professional grant and application writer. Write compelling, clear, and effective responses. Tone: ${selectedTone}. Output only the response text — no preamble, no "here is your response", no metadata.`;
+  if (hasLimit) {
+    systemPrompt += ` Your response MUST be within ${limit} ${unit}. Count carefully and do not exceed this limit.`;
+  }
+
+  const refContext = buildRefContext();
+  const messages   = [{ role: 'system', content: systemPrompt }];
+
+  if (refContext) {
+    messages.push({ role: 'user', content: `Reference documents to inform your writing:\n\n${refContext}` });
+    messages.push({ role: 'assistant', content: 'I have reviewed the reference documents and will use them to craft an accurate, contextually grounded response.' });
+  }
+
+  messages.push({ role: 'user', content: prompt });
+
+  // UI state
+  isStreaming = true;
+  generateBtn.disabled = true; generateBtn.textContent = '⏳ Generating…';
+  errEl.style.display = 'none';
+  streamingInd.classList.add('show');
+  aiBtn.disabled = true;
+  editor.classList.add('streaming');
+
+  // Create a dedicated text node to stream tokens into — no focus required
+  if (insertMode === 'replace') editor.innerHTML = '';
+  else if (editor.innerText.trim()) editor.appendChild(document.createTextNode('\n\n'));
+  const streamNode = document.createTextNode('');
+  editor.appendChild(streamNode);
+
+  document.getElementById('aiModal').classList.remove('open');
+
+  try {
+    const resp = await fetch('https://api.z.ai/api/paas/v4/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({ model, messages, stream: true, max_tokens: 4096 })
+    });
+
+    if (!resp.ok) {
+      let msg = `API error ${resp.status}`;
+      try { const j = await resp.json(); msg = j.error?.message || msg; } catch {}
+      throw new Error(msg);
+    }
+
+    const reader  = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer    = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim() || !line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') break;
+        try {
+          const token = JSON.parse(data).choices?.[0]?.delta?.content;
+          if (token) {
+            streamNode.textContent += token;  // direct DOM — no focus needed
+            editor.scrollTop = editor.scrollHeight;
+            update();
+          }
+        } catch { /* skip bad chunks */ }
+      }
+    }
+
+  } catch (err) {
+    document.getElementById('aiModal').classList.add('open');
+    showAIError(err.message || 'Generation failed. Check your API key and try again.');
+  } finally {
+    isStreaming = false;
+    generateBtn.disabled = false; generateBtn.textContent = '✨ Generate';
+    streamingInd.classList.remove('show');
+    aiBtn.disabled = false;
+    editor.classList.remove('streaming');
+    update();
+  }
+}
+
+function showAIError(msg) {
+  const el = document.getElementById('aiError');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// Overlay & keyboard close
+['settingsModal','brainModal','aiModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', e => {
+    if (e.target === document.getElementById(id)) {
+      if (id === 'aiModal' && isStreaming) return;
+      document.getElementById(id).classList.remove('open');
+    }
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeSettings(); closeBrain(); closeCatalog(); closeSaveDialog();
+    if (!isStreaming) closeAI();
+  }
+});
+
+// ════════════════════════════════════════
+// CATALOG
+// ════════════════════════════════════════
+const CATALOG_KEY  = 'zai_catalog';
+const FOLDERS_KEY  = 'zai_catalog_folders';
+let catalog        = [];
+let folders        = [];
+let activeFolder   = 'all'; // 'all' or folder id
+
+function loadCatalog() {
+  try { catalog = JSON.parse(localStorage.getItem(CATALOG_KEY) || '[]'); }
+  catch { catalog = []; }
+}
+
+function loadFolders() {
+  try { folders = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); }
+  catch { folders = []; }
+}
+
+function saveCatalogStore() {
+  localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
+}
+
+function saveFolders() {
+  localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+}
+
+// ── Folder management ──
+function createFolder() {
+  const name = prompt('Folder name:');
+  if (!name || !name.trim()) return;
+  folders.push({ id: `f${Date.now()}`, name: name.trim(), createdAt: new Date().toISOString() });
+  saveFolders();
+  renderFolderSidebar();
+  updateSaveFolderSelect();
+}
+
+function renameFolder(id) {
+  const f = folders.find(x => x.id === id);
+  if (!f) return;
+  const name = prompt('Rename folder:', f.name);
+  if (!name || !name.trim()) return;
+  f.name = name.trim();
+  saveFolders();
+  renderFolderSidebar();
+  updateSaveFolderSelect();
+  renderCatalog();
+}
+
+function deleteFolder(id) {
+  const f = folders.find(x => x.id === id);
+  if (!f) return;
+  if (!confirm(`Delete folder "${f.name}"? Items will move to All Items.`)) return;
+  folders = folders.filter(x => x.id !== id);
+  catalog.forEach(item => { if (item.folder === id) item.folder = null; });
+  if (activeFolder === id) activeFolder = 'all';
+  saveFolders();
+  saveCatalogStore();
+  renderFolderSidebar();
+  updateSaveFolderSelect();
+  renderCatalog();
+}
+
+function setActiveFolder(id) {
+  activeFolder = id;
+  document.getElementById('catalogSearch').value = '';
+  renderFolderSidebar();
+  renderCatalog();
+}
+
+function renderFolderSidebar() {
+  const nav = document.getElementById('folderNav');
+  if (!nav) return;
+  const allCount = catalog.length;
+
+  let html = `<div class="folder-item ${activeFolder === 'all' ? 'active' : ''}" onclick="setActiveFolder('all')">
+    <span class="folder-item-label">📚 All Items</span>
+    <span class="folder-item-count">${allCount}</span>
+  </div>`;
+
+  const uncatCount = catalog.filter(c => !c.folder).length;
+  if (uncatCount > 0 || folders.length === 0) {
+    html += `<div class="folder-item ${activeFolder === 'uncat' ? 'active' : ''}" onclick="setActiveFolder('uncat')">
+      <span class="folder-item-label">📄 Unfiled</span>
+      <span class="folder-item-count">${uncatCount}</span>
+    </div>`;
+  }
+
+  folders.forEach(f => {
+    const count = catalog.filter(c => c.folder === f.id).length;
+    html += `<div class="folder-item ${activeFolder === f.id ? 'active' : ''}" onclick="setActiveFolder('${f.id}')">
+      <span class="folder-item-label">📁 ${escHtml(f.name)}</span>
+      <span class="folder-item-count">${count}</span>
+      <span class="folder-item-ops" onclick="event.stopPropagation()">
+        <button class="folder-op-btn" onclick="renameFolder('${f.id}')" title="Rename">✏️</button>
+        <button class="folder-op-btn" onclick="deleteFolder('${f.id}')" title="Delete">🗑</button>
+      </span>
+    </div>`;
+  });
+
+  nav.innerHTML = html;
+}
+
+function updateSaveFolderSelect() {
+  const sel = document.getElementById('saveFolderSelect');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">📁 No folder</option>' +
+    folders.map(f => `<option value="${f.id}"${cur === f.id ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('');
+}
+
+function moveCatalogItemToFolder(id, folderId) {
+  const item = catalog.find(c => c.id === id);
+  if (!item) return;
+  item.folder = folderId || null;
+  saveCatalogStore();
+  renderFolderSidebar();
+  if (activeFolder !== 'all' && item.folder !== activeFolder &&
+      !(activeFolder === 'uncat' && !item.folder)) {
+    renderCatalog();
+  } else {
+    renderFolderSidebar();
+  }
+}
+
+function updateCatalogBadge() {
+  const badge = document.getElementById('catalogBadge');
+  badge.textContent = catalog.length;
+  badge.style.display = catalog.length > 0 ? '' : 'none';
+}
+
+// Save dialog
+function openSaveDialog() {
+  const text = plainText().trim();
+  if (!text) return; // nothing to save
+  // Pre-fill title from first line or first 60 chars
+  const firstLine = text.split('\n')[0].slice(0, 70);
+  document.getElementById('saveTitleInput').value = firstLine;
+  const dialog = document.getElementById('saveDialog');
+  dialog.classList.add('open');
+  setTimeout(() => {
+    const input = document.getElementById('saveTitleInput');
+    input.focus();
+    input.select();
+  }, 30);
+}
+
+function closeSaveDialog() {
+  document.getElementById('saveDialog').classList.remove('open');
+  document.getElementById('saveTitleInput').value = '';
+}
+
+function confirmSave() {
+  const title   = document.getElementById('saveTitleInput').value.trim();
+  const content = plainText().trim();
+  const folder  = document.getElementById('saveFolderSelect').value || null;
+  if (!content) { closeSaveDialog(); return; }
+
+  const id = `cat${Date.now()}`;
+  catalog.unshift({
+    id,
+    title: title || 'Untitled',
+    content,
+    folder,
+    wordCount: countWords(content),
+    charCount: content.length,
+    savedAt: new Date().toISOString()
+  });
+  saveCatalogStore();
+  updateCatalogBadge();
+  closeSaveDialog();
+
+  // Flash the catalog badge
+  const badge = document.getElementById('catalogBadge');
+  badge.style.background = '#15803d';
+  setTimeout(() => { badge.style.background = ''; }, 800);
+}
+
+// Catalog modal
+function openCatalog() {
+  activeFolder = 'all';
+  updateSaveFolderSelect();
+  renderFolderSidebar();
+  renderCatalog();
+  document.getElementById('catalogModal').classList.add('open');
+  setTimeout(() => document.getElementById('catalogSearch').focus(), 50);
+}
+
+function closeCatalog() {
+  document.getElementById('catalogModal').classList.remove('open');
+  document.getElementById('catalogSearch').value = '';
+}
+
+function renderCatalog() {
+  const query  = (document.getElementById('catalogSearch').value || '').toLowerCase();
+  const list   = document.getElementById('catalogList');
+
+  let items = catalog;
+  if (activeFolder === 'uncat') {
+    items = catalog.filter(c => !c.folder);
+  } else if (activeFolder !== 'all') {
+    items = catalog.filter(c => c.folder === activeFolder);
+  }
+  if (query) {
+    items = items.filter(c => c.title.toLowerCase().includes(query) || c.content.toLowerCase().includes(query));
+  }
+
+  if (items.length === 0) {
+    list.innerHTML = query
+      ? '<div class="catalog-empty">No results found.</div>'
+      : '<div class="catalog-empty">No saved generations here yet.<br>Generate a response and click 💾 Save to start your catalog.</div>';
+    return;
+  }
+
+  // Build folder select options for move control
+  const folderOpts = '<option value="">📁 No folder</option>' +
+    folders.map(f => `<option value="${f.id}">${escHtml(f.name)}</option>`).join('');
+
+  list.innerHTML = items.map(item => {
+    const date      = new Date(item.savedAt);
+    const dateStr   = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    const timeStr   = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const preview   = item.content.slice(0, 180) + (item.content.length > 180 ? '…' : '');
+    const folderObj = item.folder ? folders.find(f => f.id === item.folder) : null;
+    const folderBadge = folderObj ? `<span class="catalog-card-folder-badge">📁 ${escHtml(folderObj.name)}</span>` : '';
+    const moveSelect = folders.length > 0
+      ? `<select class="cat-folder-select" title="Move to folder"
+            onchange="moveCatalogItemToFolder('${item.id}', this.value)">
+           ${folderOpts.replace(`value="${item.folder || ''}"`, `value="${item.folder || ''}" selected`)}
+         </select>`
+      : '';
+    return `
+      <div class="catalog-card" id="cc-${item.id}">
+        <div class="catalog-card-header">
+          <div style="flex:1;overflow:hidden">
+            <div class="catalog-card-title" onclick="loadCatalogItem('${item.id}')" title="Click to load into editor">${escHtml(item.title)}</div>
+            <div style="font-size:0.72rem;color:#aaa;margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span>${dateStr} · ${timeStr} · ${item.wordCount.toLocaleString()} words · ${item.charCount.toLocaleString()} chars</span>
+              ${folderBadge}
+            </div>
+          </div>
+        </div>
+        <div class="catalog-card-body">
+          <div class="catalog-card-preview">${escHtml(preview)}</div>
+          <div class="catalog-card-actions">
+            <button class="cat-btn" onclick="loadCatalogItem('${item.id}')">↩ Load into Editor</button>
+            <button class="cat-btn" onclick="copyCatalogItem('${item.id}')">📋 Copy</button>
+            ${moveSelect}
+            <button class="cat-btn del" onclick="deleteCatalogItem('${item.id}')">🗑 Delete</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function loadCatalogItem(id) {
+  const item = catalog.find(c => c.id === id);
+  if (!item) return;
+  editor.innerText = item.content;
+  update();
+  closeCatalog();
+  editor.focus();
+  // Scroll editor into view
+  editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function copyCatalogItem(id) {
+  const item = catalog.find(c => c.id === id);
+  if (!item) return;
+  try { await navigator.clipboard.writeText(item.content); }
+  catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: item.content });
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  }
+  // Briefly change button text
+  const card = document.getElementById(`cc-${id}`);
+  const btn  = card ? [...card.querySelectorAll('.cat-btn')].find(b => b.textContent.includes('Copy')) : null;
+  if (btn) {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  }
+}
+
+function deleteCatalogItem(id) {
+  catalog = catalog.filter(c => c.id !== id);
+  saveCatalogStore();
+  updateCatalogBadge();
+  renderFolderSidebar();
+  renderCatalog();
+}
+
+// Close on overlay click / Escape (add catalog to existing listeners)
+document.getElementById('catalogModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('catalogModal')) closeCatalog();
+});
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+buildEmojiPicker();
+loadBrain();
+updateBrainBadge();
+loadCatalog();
+loadFolders();
+updateCatalogBadge();
+updateSaveFolderSelect();
+renderSessionList();
+update();
+</script>
+</body>
+</html>
